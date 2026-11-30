@@ -41,7 +41,10 @@ void main() {
     expect(html, contains('24 November 2026'));
     expect(html, contains('2 Handover(s)'));
 
-    // Print styles + clean full-width TOTAL row (no signature block, no clipped border)
+    // Print styles + mobile-native viewport/touch guards + clean full-width TOTAL row
+    expect(html, contains('viewport-fit=cover'));
+    expect(html, contains('overscroll-behavior: none;'));
+    expect(html, contains('@media (hover: hover) and (pointer: fine)'));
     expect(html, contains('@media print'));
     expect(html, contains('margin: 0;'));
     expect(html, contains('border-collapse: separate;'));

@@ -108,7 +108,7 @@ class RecapPrintService {
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Monthly Laundry Recap - $safeDocNo ($safePeriod)</title>
   <style>
     * { box-sizing: border-box; }
@@ -120,6 +120,8 @@ class RecapPrintService {
       background: #525659;
       font-size: 11px;
       line-height: 1.4;
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
     }
     .toolbar {
       position: sticky;
@@ -127,7 +129,7 @@ class RecapPrintService {
       z-index: 100;
       background: #323639;
       color: #f1f5f9;
-      padding: 10px 20px;
+      padding: max(10px, env(safe-area-inset-top)) 16px 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -156,21 +158,31 @@ class RecapPrintService {
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      transition: transform 100ms ease-out, background 100ms;
     }
-    .btn:hover { background: #5a6065; }
+    .btn:active { transform: scale(0.97); }
     .btn-primary {
       background: #a3004c;
       border-color: #a3004c;
     }
-    .btn-primary:hover { background: #87003f; }
+    @media (hover: hover) and (pointer: fine) {
+      .btn:hover { background: #5a6065; }
+      .btn-primary:hover { background: #87003f; }
+    }
     .viewport {
       padding: 24px 16px 40px;
-      display: flex;
-      justify-content: center;
+      display: block;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
     }
     .page {
       width: 210mm;
       min-height: 297mm;
+      margin: 0 auto;
       background: #fff;
       padding: 14mm 16mm;
       box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);

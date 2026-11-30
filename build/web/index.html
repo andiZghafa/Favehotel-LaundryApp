@@ -17,12 +17,14 @@
     <base href="/" />
 
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#F8FAFC" />
     <meta content="IE=Edge" http-equiv="X-UA-Compatible" />
     <meta name="description" content="Housekeeping Laundry Logbook Management System." />
 
     <!-- iOS meta tags & icons -->
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Housekeeping Logbook" />
     <link rel="apple-touch-icon" href="icons/Icon-192.png" />
 
@@ -31,6 +33,16 @@
 
     <title>Housekeeping Laundry Logbook</title>
     <link rel="manifest" href="manifest.json" />
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        height: 100dvh;
+        background-color: #F8FAFC;
+        overscroll-behavior: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+    </style>
   </head>
   <body>
     <script src="flutter_bootstrap.js" async></script>

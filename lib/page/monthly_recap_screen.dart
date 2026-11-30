@@ -307,6 +307,10 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
   @override
   Widget build(BuildContext context) {
     final monthLabel = DateFormat('MMMM yyyy').format(_selectedDate);
+    final width = MediaQuery.sizeOf(context).width;
+    final isMobile = width < 600;
+    final isCompact = width < 760;
+    final hPad = isMobile ? 16.0 : 24.0;
 
     return AppBackground(
       maxWidth: 1140,
@@ -314,7 +318,7 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
         children: [
           // ── Top Navigation Bar with Explicit Hotel Location ──────────────
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 18, 24, 12),
+            padding: EdgeInsets.fromLTRB(hPad, isMobile ? 12 : 18, hPad, 12),
             child: Row(
               children: [
                 Material(
@@ -324,8 +328,8 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
                     borderRadius: BorderRadius.circular(12),
                     onTap: () => Navigator.pop(context),
                     child: Container(
-                      width: 40,
-                      height: 40,
+                      width: isMobile ? 44 : 40,
+                      height: isMobile ? 44 : 40,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: AppColors.hairline),
@@ -345,23 +349,25 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
                     ),
                   ),
                 ),
-                const SizedBox(width: 14),
+                SizedBox(width: isMobile ? 12 : 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          const Text(
+                          Text(
                             'Rekap Bulanan',
                             style: TextStyle(
-                              fontSize: 18,
+                              fontSize: isMobile ? 16.5 : 18,
                               fontWeight: FontWeight.w700,
                               letterSpacing: -0.3,
                               color: AppColors.textPrimary,
                             ),
                           ),
-                          const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 8,
@@ -385,6 +391,8 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
                       const SizedBox(height: 2),
                       const Text(
                         'Housekeeping Laundry Audit & Monthly Master Log',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 12,
                           color: AppColors.textSecondary,
@@ -396,6 +404,9 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
                 if (_unlockedPin != null)
                   IconButton(
                     tooltip: 'Kunci Kembali (Lock Records)',
+                    constraints: isMobile
+                        ? const BoxConstraints(minWidth: 44, minHeight: 44)
+                        : null,
                     icon: const Icon(
                       Icons.lock_open_rounded,
                       color: AppColors.brandMagenta,
@@ -419,8 +430,12 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
           // ── Main Content Area ───────────────────────────────────────────
           Expanded(
             child: _unlockedPin == null
-                ? _buildPinEntryViewWithPenalty()
-                : _buildUnlockedDashboard(monthLabel),
+                ? _buildPinEntryViewWithPenalty(isMobile: isMobile)
+                : _buildUnlockedDashboard(
+                    monthLabel,
+                    isMobile: isMobile,
+                    isCompact: isCompact,
+                  ),
           ),
         ],
       ),
@@ -428,12 +443,15 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
   }
 
   // ── PIN Screen with Rate-Limiting Penalty & Shake Animation ───────────────
-  Widget _buildPinEntryViewWithPenalty() {
+  Widget _buildPinEntryViewWithPenalty({required bool isMobile}) {
     final bool isLocked = _lockoutSecondsLeft > 0;
 
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+        padding: EdgeInsets.symmetric(
+          horizontal: isMobile ? 16 : 24,
+          vertical: isMobile ? 20 : 32,
+        ),
         child: AnimatedBuilder(
           animation: _shakeController,
           builder: (context, child) {
@@ -444,7 +462,7 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
           },
           child: Container(
             constraints: const BoxConstraints(maxWidth: 420),
-            padding: const EdgeInsets.all(32),
+            padding: EdgeInsets.all(isMobile ? 20 : 32),
             decoration: BoxDecoration(
               color: AppColors.surfaceCard,
               borderRadius: BorderRadius.circular(24),
@@ -555,6 +573,9 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
                   controller: _pinController,
                   enabled: !isLocked && !_isLoading,
                   obscureText: true,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  textInputAction: TextInputAction.done,
                   keyboardType: TextInputType.text,
                   textAlign: TextAlign.center,
                   maxLength: 16,
@@ -665,12 +686,17 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
   }
 
   // ── Unlocked Monthly Dashboard View ──────────────────────────────────────
-  Widget _buildUnlockedDashboard(String monthLabel) {
+  Widget _buildUnlockedDashboard(
+    String monthLabel, {
+    required bool isMobile,
+    required bool isCompact,
+  }) {
     final tableData = _aggregatedTableData;
     final totalAll = _totalCleanPieces + _totalRewashPieces;
     final double rewashRate = totalAll > 0
         ? (_totalRewashPieces / totalAll * 100)
         : 0.0;
+    final hPad = isMobile ? 16.0 : 24.0;
 
     final filteredItems = tableData.entries.where((e) {
       return e.key.toLowerCase().contains(_itemSearchQuery.toLowerCase());
@@ -680,7 +706,12 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
       children: [
         // Month Switcher Bar
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 12),
+          padding: EdgeInsets.fromLTRB(
+            isMobile ? 12 : 24,
+            isMobile ? 10 : 16,
+            isMobile ? 12 : 24,
+            isMobile ? 8 : 12,
+          ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -689,34 +720,40 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
                 onPressed: () => _changeMonth(-1),
                 tooltip: 'Bulan Sebelumnya',
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceCard,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppColors.hairline),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.calendar_month_rounded,
-                      size: 16,
-                      color: AppColors.brandMagenta,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      monthLabel,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+              Flexible(
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isMobile ? 14 : 16,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceCard,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppColors.hairline),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.calendar_month_rounded,
+                        size: 16,
+                        color: AppColors.brandMagenta,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          monthLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: isMobile ? 14.5 : 16,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               IconButton(
@@ -728,67 +765,140 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
           ),
         ),
 
-        // 3 Executive KPI Cards
+        // 3 Executive KPI Cards (single compact bar on phones/tablets <760px)
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Row(
-            children: [
-              Expanded(
-                child: _buildMetricCard(
-                  title: 'Linen Bersih Terlayani',
-                  value: '$_totalCleanPieces pcs',
-                  subtitle: 'Fren & Fast Linen',
-                  icon: Icons.check_circle_outline_rounded,
-                  color: AppColors.catFren,
-                  bgColor: AppColors.catFrenBg,
+          padding: EdgeInsets.symmetric(horizontal: hPad),
+          child: isCompact
+              ? Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceCard,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.hairline),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _buildCompactStatColumn(
+                          label: 'Bersih',
+                          value: '$_totalCleanPieces pcs',
+                          sub: 'Fren & Fast',
+                          color: AppColors.catFren,
+                        ),
+                      ),
+                      Container(
+                        width: 1,
+                        height: 34,
+                        color: AppColors.hairline,
+                      ),
+                      Expanded(
+                        child: _buildCompactStatColumn(
+                          label: 'Rewash',
+                          value: '$_totalRewashPieces pcs',
+                          sub: '${rewashRate.toStringAsFixed(1)}%',
+                          color: AppColors.catRewash,
+                        ),
+                      ),
+                      Container(
+                        width: 1,
+                        height: 34,
+                        color: AppColors.hairline,
+                      ),
+                      Expanded(
+                        child: _buildCompactStatColumn(
+                          label: 'Handover',
+                          value: '${_logs.length} kali',
+                          sub: 'Sesi Staff',
+                          color: AppColors.catFast,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : Row(
+                  children: [
+                    Expanded(
+                      child: _buildMetricCard(
+                        title: 'Linen Bersih Terlayani',
+                        value: '$_totalCleanPieces pcs',
+                        subtitle: 'Fren & Fast Linen',
+                        icon: Icons.check_circle_outline_rounded,
+                        color: AppColors.catFren,
+                        bgColor: AppColors.catFrenBg,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: _buildMetricCard(
+                        title: 'Linen Rewash / Defect',
+                        value: '$_totalRewashPieces pcs',
+                        subtitle:
+                            'Tingkat Noda: ${rewashRate.toStringAsFixed(1)}%',
+                        icon: Icons.autorenew_rounded,
+                        color: AppColors.catRewash,
+                        bgColor: AppColors.catRewashBg,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: _buildMetricCard(
+                        title: 'Total Sesi Handover',
+                        value: '${_logs.length} kali',
+                        subtitle: 'Input Staff Housekeeping',
+                        icon: Icons.history_rounded,
+                        color: AppColors.catFast,
+                        bgColor: AppColors.catFastBg,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: _buildMetricCard(
-                  title: 'Linen Rewash / Defect',
-                  value: '$_totalRewashPieces pcs',
-                  subtitle: 'Tingkat Noda: ${rewashRate.toStringAsFixed(1)}%',
-                  icon: Icons.autorenew_rounded,
-                  color: AppColors.catRewash,
-                  bgColor: AppColors.catRewashBg,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: _buildMetricCard(
-                  title: 'Total Sesi Handover',
-                  value: '${_logs.length} kali',
-                  subtitle: 'Input Staff Housekeeping',
-                  icon: Icons.history_rounded,
-                  color: AppColors.catFast,
-                  bgColor: AppColors.catFastBg,
-                ),
-              ),
-            ],
-          ),
         ),
 
-        const SizedBox(height: 18),
+        SizedBox(height: isMobile ? 12 : 18),
 
         // Segmented Control Tabs (Ringkasan Per Item vs Riwayat Sesi)
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Row(
-            children: [
-              _buildSegmentTab(
-                0,
-                'Ringkasan Per Item (${tableData.length})',
-                Icons.table_chart_outlined,
-              ),
-              const SizedBox(width: 10),
-              _buildSegmentTab(
-                1,
-                'Riwayat Log Harian (${_logs.length})',
-                Icons.list_alt_rounded,
-              ),
-            ],
-          ),
+          padding: EdgeInsets.symmetric(horizontal: hPad),
+          child: isMobile
+              ? Row(
+                  children: [
+                    Expanded(
+                      child: _buildSegmentTab(
+                        0,
+                        'Per Item (${tableData.length})',
+                        Icons.table_chart_outlined,
+                        expand: true,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildSegmentTab(
+                        1,
+                        'Log Harian (${_logs.length})',
+                        Icons.list_alt_rounded,
+                        expand: true,
+                      ),
+                    ),
+                  ],
+                )
+              : Row(
+                  children: [
+                    _buildSegmentTab(
+                      0,
+                      'Ringkasan Per Item (${tableData.length})',
+                      Icons.table_chart_outlined,
+                    ),
+                    const SizedBox(width: 10),
+                    _buildSegmentTab(
+                      1,
+                      'Riwayat Log Harian (${_logs.length})',
+                      Icons.list_alt_rounded,
+                    ),
+                  ],
+                ),
         ),
 
         const SizedBox(height: 12),
@@ -804,162 +914,251 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
                 )
               : _logs.isEmpty
               ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.inventory_2_outlined,
-                        size: 48,
-                        color: AppColors.textMuted.withOpacity(0.5),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Belum ada log tercatat untuk $monthLabel',
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textSecondary,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: hPad),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.inventory_2_outlined,
+                          size: 48,
+                          color: AppColors.textMuted.withOpacity(0.5),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Log otomatis masuk saat staf melakukan Export di aplikasi.',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textMuted,
+                        const SizedBox(height: 12),
+                        Text(
+                          'Belum ada log tercatat untuk $monthLabel',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Log otomatis masuk saat staf melakukan Export di aplikasi.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 )
               : _selectedTabIndex == 0
-              ? _buildItemSummaryView(filteredItems, totalAll)
-              : _buildDailyHistoryListView(),
+              ? _buildItemSummaryView(
+                  filteredItems,
+                  totalAll,
+                  isMobile: isMobile,
+                )
+              : _buildDailyHistoryListView(isMobile: isMobile),
         ),
 
         // Bottom Master Export CTA
         Container(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
+          padding: isMobile
+              ? const EdgeInsets.fromLTRB(16, 10, 16, 12)
+              : const EdgeInsets.fromLTRB(24, 16, 24, 20),
           decoration: const BoxDecoration(
             color: AppColors.surfaceCard,
             border: Border(top: BorderSide(color: AppColors.hairline)),
           ),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final isCompact = constraints.maxWidth < 700;
-              final titleBlock = Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Laporan Bulanan favehotel Padjajaran',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  Text(
-                    'Export Excel (.xlsx) atau cetak A4 Print Preview ($monthLabel)',
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              );
-
-              final actionsWrap = Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                alignment: WrapAlignment.end,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: _isExporting || _logs.isEmpty
-                        ? null
-                        : _handlePrintPreview,
-                    icon: const Icon(Icons.print_rounded, size: 18),
-                    label: const Text(
-                      'Print Preview',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.brandMagenta,
-                      side: BorderSide(
-                        color: _isExporting || _logs.isEmpty
-                            ? AppColors.hairline
-                            : AppColors.brandMagenta,
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 15,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  ),
-                  ElevatedButton.icon(
-                    onPressed: _isExporting || _logs.isEmpty
-                        ? null
-                        : _handleExportExcel,
-                    icon: _isExporting
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(Icons.file_download_rounded, size: 18),
-                    label: const Text(
-                      'Export Rekap Bulanan (.xlsx)',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.brandMagenta,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 22,
-                        vertical: 15,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      elevation: 0,
-                    ),
-                  ),
-                ],
-              );
-
-              if (isCompact) {
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: isMobile
+              ? Row(
                   children: [
-                    titleBlock,
-                    const SizedBox(height: 12),
-                    actionsWrap,
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _isExporting || _logs.isEmpty
+                            ? null
+                            : _handlePrintPreview,
+                        icon: const Icon(Icons.print_rounded, size: 17),
+                        label: const Text(
+                          'Print',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.brandMagenta,
+                          side: BorderSide(
+                            color: _isExporting || _logs.isEmpty
+                                ? AppColors.hairline
+                                : AppColors.brandMagenta,
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 13,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: _isExporting || _logs.isEmpty
+                            ? null
+                            : _handleExportExcel,
+                        icon: _isExporting
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(Icons.file_download_rounded, size: 17),
+                        label: const Text(
+                          'Export (.xlsx)',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.brandMagenta,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 13,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          elevation: 0,
+                        ),
+                      ),
+                    ),
                   ],
-                );
-              }
+                )
+              : LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isNarrowDesktop = constraints.maxWidth < 700;
+                    final titleBlock = Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Laporan Bulanan favehotel Padjajaran',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        Text(
+                          'Export Excel (.xlsx) atau cetak A4 Print Preview ($monthLabel)',
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    );
 
-              return Row(
-                children: [
-                  Expanded(child: titleBlock),
-                  const SizedBox(width: 16),
-                  actionsWrap,
-                ],
-              );
-            },
-          ),
+                    final actionsWrap = Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      alignment: WrapAlignment.end,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: _isExporting || _logs.isEmpty
+                              ? null
+                              : _handlePrintPreview,
+                          icon: const Icon(Icons.print_rounded, size: 18),
+                          label: const Text(
+                            'Print Preview',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.brandMagenta,
+                            side: BorderSide(
+                              color: _isExporting || _logs.isEmpty
+                                  ? AppColors.hairline
+                                  : AppColors.brandMagenta,
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 15,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                        ElevatedButton.icon(
+                          onPressed: _isExporting || _logs.isEmpty
+                              ? null
+                              : _handleExportExcel,
+                          icon: _isExporting
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.file_download_rounded,
+                                  size: 18,
+                                ),
+                          label: const Text(
+                            'Export Rekap Bulanan (.xlsx)',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.brandMagenta,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 22,
+                              vertical: 15,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            elevation: 0,
+                          ),
+                        ),
+                      ],
+                    );
+
+                    if (isNarrowDesktop) {
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          titleBlock,
+                          const SizedBox(height: 12),
+                          actionsWrap,
+                        ],
+                      );
+                    }
+
+                    return Row(
+                      children: [
+                        Expanded(child: titleBlock),
+                        const SizedBox(width: 16),
+                        actionsWrap,
+                      ],
+                    );
+                  },
+                ),
         ),
       ],
     );
   }
 
-  Widget _buildSegmentTab(int index, String label, IconData icon) {
+  Widget _buildSegmentTab(
+    int index,
+    String label,
+    IconData icon, {
+    bool expand = false,
+  }) {
     final isSelected = _selectedTabIndex == index;
     return Material(
       color: Colors.transparent,
@@ -967,7 +1166,11 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
         onTap: () => setState(() => _selectedTabIndex = index),
         borderRadius: BorderRadius.circular(20),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          constraints: expand ? const BoxConstraints(minHeight: 42) : null,
+          padding: EdgeInsets.symmetric(
+            horizontal: expand ? 10 : 14,
+            vertical: 8,
+          ),
           decoration: BoxDecoration(
             color: isSelected ? AppColors.brandMagenta : AppColors.surfaceCard,
             borderRadius: BorderRadius.circular(20),
@@ -976,7 +1179,8 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
             ),
           ),
           child: Row(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
                 icon,
@@ -984,12 +1188,16 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
                 color: isSelected ? Colors.white : AppColors.textSecondary,
               ),
               const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: isSelected ? Colors.white : AppColors.textSecondary,
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: isSelected ? Colors.white : AppColors.textSecondary,
+                  ),
                 ),
               ),
             ],
@@ -999,20 +1207,70 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
     );
   }
 
+  Widget _buildCompactStatColumn({
+    required String label,
+    required String value,
+    required String sub,
+    required Color color,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: color,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textPrimary,
+            fontFeatures: [FontFeature.tabularFigures()],
+          ),
+        ),
+        Text(
+          sub,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 10.5,
+            color: AppColors.textMuted,
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildItemSummaryView(
     List<MapEntry<String, Map<String, int>>> items,
-    int grandTotal,
-  ) {
+    int grandTotal, {
+    required bool isMobile,
+  }) {
+    final hPad = isMobile ? 16.0 : 24.0;
+    final cellHPad = isMobile ? 12.0 : 16.0;
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 4, 24, 20),
+      padding: EdgeInsets.fromLTRB(hPad, 4, hPad, 20),
       children: [
-        // Item Search Filter Bar
+        // Item Search Filter Bar (16px avoids iOS Safari focus zoom)
         TextField(
           onChanged: (val) => setState(() => _itemSearchQuery = val),
+          textInputAction: TextInputAction.search,
+          style: const TextStyle(fontSize: 16, color: AppColors.textPrimary),
           decoration: InputDecoration(
             hintText: 'Cari linen (misal: Duvet, Pillowcase)...',
             hintStyle: const TextStyle(
-              fontSize: 13,
+              fontSize: 14,
               color: AppColors.textMuted,
             ),
             prefixIcon: const Icon(
@@ -1045,19 +1303,19 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
             children: [
               // Table Header Row
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
+                padding: EdgeInsets.symmetric(
+                  horizontal: cellHPad,
                   vertical: 12,
                 ),
                 decoration: const BoxDecoration(
                   color: AppColors.surfacePill,
                   borderRadius: BorderRadius.vertical(top: Radius.circular(15)),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Expanded(
-                      flex: 3,
-                      child: Text(
+                      flex: isMobile ? 4 : 3,
+                      child: const Text(
                         'Nama Linen',
                         style: TextStyle(
                           fontSize: 12.5,
@@ -1066,7 +1324,7 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
                         ),
                       ),
                     ),
-                    Expanded(
+                    const Expanded(
                       flex: 2,
                       child: Text(
                         'Bersih',
@@ -1078,7 +1336,7 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
                         ),
                       ),
                     ),
-                    Expanded(
+                    const Expanded(
                       flex: 2,
                       child: Text(
                         'Rewash',
@@ -1090,7 +1348,7 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
                         ),
                       ),
                     ),
-                    Expanded(
+                    const Expanded(
                       flex: 2,
                       child: Text(
                         'Total',
@@ -1112,8 +1370,8 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
                 final total = entry.value['total'] ?? 0;
 
                 return Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: cellHPad,
                     vertical: 12,
                   ),
                   decoration: const BoxDecoration(
@@ -1124,9 +1382,11 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
                   child: Row(
                     children: [
                       Expanded(
-                        flex: 3,
+                        flex: isMobile ? 4 : 3,
                         child: Text(
                           entry.key,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
@@ -1139,6 +1399,8 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
                         child: Text(
                           '$clean',
                           textAlign: TextAlign.right,
+                          maxLines: 1,
+                          softWrap: false,
                           style: const TextStyle(
                             fontSize: 13.5,
                             color: AppColors.textSecondary,
@@ -1151,6 +1413,8 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
                         child: Text(
                           '$rewash',
                           textAlign: TextAlign.right,
+                          maxLines: 1,
+                          softWrap: false,
                           style: TextStyle(
                             fontSize: 13.5,
                             color: rewash > 0
@@ -1166,8 +1430,10 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
                       Expanded(
                         flex: 2,
                         child: Text(
-                          '$total pcs',
+                          isMobile ? '$total' : '$total pcs',
                           textAlign: TextAlign.right,
+                          maxLines: 1,
+                          softWrap: false,
                           style: const TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w700,
@@ -1187,9 +1453,10 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
     );
   }
 
-  Widget _buildDailyHistoryListView() {
+  Widget _buildDailyHistoryListView({required bool isMobile}) {
+    final hPad = isMobile ? 16.0 : 24.0;
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(24, 4, 24, 20),
+      padding: EdgeInsets.fromLTRB(hPad, 4, hPad, 20),
       itemCount: _logs.length,
       itemBuilder: (context, index) {
         final log = _logs[index];
@@ -1198,7 +1465,7 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
 
         return Container(
           margin: const EdgeInsets.only(bottom: 12),
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(isMobile ? 14 : 16),
           decoration: BoxDecoration(
             color: AppColors.surfaceCard,
             borderRadius: BorderRadius.circular(16),
@@ -1232,17 +1499,22 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Text(
-                    '$dateStr • $timeStr',
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary,
+                  Expanded(
+                    child: Text(
+                      '$dateStr • $timeStr',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 8),
                   Text(
                     '${log.totalPieces} pcs',
+                    softWrap: false,
                     style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
@@ -1260,11 +1532,15 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
                     color: AppColors.textMuted,
                   ),
                   const SizedBox(width: 4),
-                  Text(
-                    'Petugas: ${log.handlerName}',
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      color: AppColors.textSecondary,
+                  Expanded(
+                    child: Text(
+                      'Petugas: ${log.handlerName}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                   ),
                 ],

@@ -11,11 +11,18 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('Monthly recap screen renders PIN lock for confidential hotel records', (WidgetTester tester) async {
+  testWidgets('Monthly recap screen renders PIN lock cleanly at 360x640 mobile size', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(const MaterialApp(home: MonthlyRecapScreen()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Hotel Staff Verification'), findsOneWidget);
-    expect(find.text('Unlock Records'), findsOneWidget);
+    expect(find.text('Rekap Bulanan'), findsOneWidget);
+    expect(find.text('Verifikasi Staf Housekeeping'), findsOneWidget);
+    expect(find.text('Buka Rekap Bulanan'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
