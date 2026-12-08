@@ -15,6 +15,7 @@ const {
   escapeHtml,
   getWeeklyWindowWib,
   normalizeLogRow,
+  verifyHotelPinWithSupabase,
   verifySecret,
 } = require('./report-builder');
 
@@ -250,8 +251,9 @@ test('API handlers enforce HTTP method and secret authentication', async () => {
     assert.equal(emptyItemsSubmit.body.skipped, true);
 
     const wrongMethodWeekly = createMockRes();
-    await weeklyHandler({ method: 'POST', headers: {} }, wrongMethodWeekly);
+    await weeklyHandler({ method: 'DELETE', headers: {} }, wrongMethodWeekly);
     assert.equal(wrongMethodWeekly.statusCode, 405);
+    assert.equal(wrongMethodWeekly.headers.Allow, 'GET, POST');
 
     const badAuthWeekly = createMockRes();
     await weeklyHandler(
@@ -259,10 +261,61 @@ test('API handlers enforce HTTP method and secret authentication', async () => {
       badAuthWeekly
     );
     assert.equal(badAuthWeekly.statusCode, 401);
+
+    const missingPinWeekly = createMockRes();
+    await weeklyHandler(
+      { method: 'POST', headers: {}, body: {} },
+      missingPinWeekly
+    );
+    assert.equal(missingPinWeekly.statusCode, 401);
+
+    const invalidJsonWeekly = createMockRes();
+    await weeklyHandler(
+      { method: 'POST', headers: {}, body: '{bad json' },
+      invalidJsonWeekly
+    );
+    assert.equal(invalidJsonWeekly.statusCode, 400);
   } finally {
     if (prevWebhookSecret === undefined) delete process.env.WEBHOOK_SECRET;
     else process.env.WEBHOOK_SECRET = prevWebhookSecret;
     if (prevCronSecret === undefined) delete process.env.CRON_SECRET;
     else process.env.CRON_SECRET = prevCronSecret;
+  }
+});
+
+test('verifyHotelPinWithSupabase and POST /api/weekly-report validate PIN via Supabase RPC', async () => {
+  const prevSecret = process.env.SUPABASE_SECRET_KEY;
+  const prevFetch = globalThis.fetch;
+
+  try {
+    process.env.SUPABASE_SECRET_KEY = 'sb_secret_test_key';
+    assert.equal(await verifyHotelPinWithSupabase(''), false);
+
+    let capturedRequest = null;
+    globalThis.fetch = async (url, init) => {
+      capturedRequest = { url, init };
+      const parsed = JSON.parse(init.body);
+      if (parsed.pin === 'valid-pin') {
+        return { ok: true, status: 200, async json() { return []; } };
+      }
+      return { ok: false, status: 400, async text() { return 'INVALID_PIN'; } };
+    };
+
+    assert.equal(await verifyHotelPinWithSupabase('valid-pin'), true);
+    assert.ok(capturedRequest.url.endsWith('/rest/v1/rpc/get_hotel_logs?limit=1'));
+    assert.equal(capturedRequest.init.headers.apikey, 'sb_secret_test_key');
+    assert.equal(capturedRequest.init.headers.Authorization, undefined);
+    assert.equal(await verifyHotelPinWithSupabase('wrong-pin'), false);
+
+    const rejectedPost = createMockRes();
+    await weeklyHandler(
+      { method: 'POST', headers: {}, body: { pin: 'wrong-pin' } },
+      rejectedPost
+    );
+    assert.equal(rejectedPost.statusCode, 401);
+  } finally {
+    globalThis.fetch = prevFetch;
+    if (prevSecret === undefined) delete process.env.SUPABASE_SECRET_KEY;
+    else process.env.SUPABASE_SECRET_KEY = prevSecret;
   }
 });

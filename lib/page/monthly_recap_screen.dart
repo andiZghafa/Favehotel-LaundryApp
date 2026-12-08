@@ -24,6 +24,7 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
   String? _unlockedPin;
   bool _isLoading = false;
   bool _isExporting = false;
+  bool _isSendingEmail = false;
   String? _errorMessage;
   List<LinenLogEntry> _logs = [];
 
@@ -258,6 +259,54 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
     );
   }
 
+  Future<void> _handleSendWeeklyEmail() async {
+    if (_unlockedPin == null || _isSendingEmail) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Kirim Rekap Mingguan?'),
+        content: const Text(
+          'Rekap 7 hari terakhir (PDF & Excel) akan dikirim ke bogorhks@favehotels.com.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.brandMagenta,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Kirim Email'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isSendingEmail = true);
+    final res = await SupabaseService.sendWeeklyReportEmail(pin: _unlockedPin!);
+    if (!mounted) return;
+    setState(() => _isSendingEmail = false);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(res.message),
+        backgroundColor: res.success
+            ? AppColors.statusSuccess
+            : AppColors.statusWarning,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+      ),
+    );
+  }
+
   int get _totalCleanPieces {
     int sum = 0;
     for (var log in _logs) {
@@ -401,7 +450,68 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
                     ],
                   ),
                 ),
-                if (_unlockedPin != null)
+                if (_unlockedPin != null) ...[
+                  if (isMobile)
+                    IconButton(
+                      tooltip: 'Kirim Rekap Mingguan via Email',
+                      constraints: const BoxConstraints(
+                        minWidth: 44,
+                        minHeight: 44,
+                      ),
+                      icon: _isSendingEmail
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.brandMagenta,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.mail_outline_rounded,
+                              color: AppColors.brandMagenta,
+                              size: 20,
+                            ),
+                      onPressed: _isSendingEmail ? null : _handleSendWeeklyEmail,
+                    )
+                  else ...[
+                    OutlinedButton.icon(
+                      onPressed: _isSendingEmail ? null : _handleSendWeeklyEmail,
+                      icon: _isSendingEmail
+                          ? const SizedBox(
+                              width: 15,
+                              height: 15,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.brandMagenta,
+                              ),
+                            )
+                          : const Icon(Icons.mail_outline_rounded, size: 16),
+                      label: const Text(
+                        'Email Mingguan',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.brandMagenta,
+                        side: BorderSide(
+                          color: _isSendingEmail
+                              ? AppColors.hairline
+                              : AppColors.brandMagenta.withOpacity(0.45),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
                   IconButton(
                     tooltip: 'Kunci Kembali (Lock Records)',
                     constraints: isMobile
@@ -421,6 +531,7 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen>
                       });
                     },
                   ),
+                ],
               ],
             ),
           ),

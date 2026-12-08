@@ -9,26 +9,53 @@ const {
   formatWibShortDate,
   getWeeklyWindowWib,
   sendReportEmail,
+  verifyHotelPinWithSupabase,
   verifySecret,
 } = require('./_lib/report-builder');
 
 module.exports = async function handler(req, res) {
-  if (req.method !== 'GET') {
-    res.setHeader('Allow', 'GET');
+  if (req.method !== 'GET' && req.method !== 'POST') {
+    res.setHeader('Allow', 'GET, POST');
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const cronSecret = process.env.CRON_SECRET;
-  if (!cronSecret) {
-    return res
-      .status(500)
-      .json({ error: 'CRON_SECRET is not configured on server' });
-  }
+  if (req.method === 'GET') {
+    const cronSecret = process.env.CRON_SECRET;
+    if (!cronSecret) {
+      return res
+        .status(500)
+        .json({ error: 'CRON_SECRET is not configured on server' });
+    }
 
-  const rawAuth = req.headers.authorization;
-  const providedAuth = Array.isArray(rawAuth) ? rawAuth[0] : rawAuth;
-  if (!verifySecret(providedAuth, `Bearer ${cronSecret}`)) {
-    return res.status(401).json({ error: 'Unauthorized' });
+    const rawAuth = req.headers.authorization;
+    const providedAuth = Array.isArray(rawAuth) ? rawAuth[0] : rawAuth;
+    if (!verifySecret(providedAuth, `Bearer ${cronSecret}`)) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+  } else {
+    let body = req.body;
+    if (typeof body === 'string') {
+      try {
+        body = JSON.parse(body);
+      } catch {
+        return res.status(400).json({ error: 'Invalid JSON payload' });
+      }
+    }
+
+    const pin = body && typeof body === 'object' ? body.pin : undefined;
+    if (typeof pin !== 'string' || !pin.trim()) {
+      return res.status(401).json({ error: 'Passcode diperlukan.' });
+    }
+
+    try {
+      const valid = await verifyHotelPinWithSupabase(pin);
+      if (!valid) {
+        return res.status(401).json({ error: 'Passcode tidak valid.' });
+      }
+    } catch (err) {
+      console.error('weekly-report PIN check failed:', err);
+      return res.status(500).json({ error: err.message || 'Internal error' });
+    }
   }
 
   try {

@@ -1042,6 +1042,41 @@ async function fetchWeeklyLogsFromSupabase({ startDate, endDate }) {
   return Array.isArray(rows) ? rows.map(normalizeLogRow) : [];
 }
 
+async function verifyHotelPinWithSupabase(pin) {
+  if (typeof pin !== 'string' || !pin.trim()) {
+    return false;
+  }
+
+  const supabaseUrl = (process.env.SUPABASE_URL || DEFAULT_SUPABASE_URL).replace(
+    /\/+$/,
+    ''
+  );
+  const secretKey = process.env.SUPABASE_SECRET_KEY;
+  if (!secretKey) {
+    throw new Error('Missing SUPABASE_SECRET_KEY environment variable');
+  }
+
+  const headers = {
+    apikey: secretKey,
+    'Content-Type': 'application/json',
+  };
+  if (secretKey.startsWith('eyJ')) {
+    headers.Authorization = `Bearer ${secretKey}`;
+  }
+
+  const res = await fetch(`${supabaseUrl}/rest/v1/rpc/get_hotel_logs?limit=1`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      pin: pin.trim(),
+      target_month: null,
+      target_year: null,
+    }),
+  });
+
+  return res.ok;
+}
+
 async function sendReportEmail({ subject, html, attachments }) {
   const user = process.env.SMTP_USER;
   const pass = process.env.SMTP_PASS;
@@ -1091,5 +1126,6 @@ module.exports = {
   normalizeLogRow,
   sanitizeFileToken,
   sendReportEmail,
+  verifyHotelPinWithSupabase,
   verifySecret,
 };

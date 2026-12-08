@@ -467,4 +467,65 @@ class SupabaseService {
       );
     }
   }
+
+  /// Manually trigger the 7-day Weekly Recap email (PDF + XLSX) via Vercel API
+  static Future<({bool success, String message})> sendWeeklyReportEmail({
+    required String pin,
+  }) async {
+    if (!isDatabaseSyncEnabled) {
+      return (
+        success: false,
+        message: 'Email otomatis nonaktif di mode portofolio.',
+      );
+    }
+
+    try {
+      final endpoint = (kIsWeb && Uri.base.scheme.startsWith('http'))
+          ? '${Uri.base.origin}/api/weekly-report'
+          : 'https://favehotellaundrylogbook.vercel.app/api/weekly-report';
+
+      final res = await http.post(
+        Uri.parse(endpoint),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'pin': pin.trim()}),
+      );
+
+      Map<String, dynamic> data = {};
+      try {
+        final decoded = jsonDecode(res.body);
+        if (decoded is Map<String, dynamic>) {
+          data = decoded;
+        }
+      } catch (_) {}
+
+      if (res.statusCode == 200) {
+        final logCount = data['logCount'] ?? 0;
+        final recipient = data['recipient'] ?? 'bogorhks@favehotels.com';
+        return (
+          success: true,
+          message: 'Rekap mingguan ($logCount log) terkirim ke $recipient.',
+        );
+      }
+
+      if (res.statusCode == 401) {
+        return (
+          success: false,
+          message: 'Passcode tidak valid. Silakan kunci & masuk ulang.',
+        );
+      }
+
+      return (
+        success: false,
+        message:
+            data['error']?.toString() ??
+            'Gagal mengirim email rekap mingguan (HTTP ${res.statusCode}).',
+      );
+    } catch (e) {
+      if (kDebugMode) print('sendWeeklyReportEmail error: $e');
+      return (
+        success: false,
+        message: 'Gagal menghubungi server email.',
+      );
+    }
+  }
 }
