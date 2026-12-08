@@ -83,11 +83,13 @@ function verifySecret(provided, expected) {
   if (typeof provided !== 'string' || typeof expected !== 'string') {
     return false;
   }
-  if (!provided || !expected) {
+  const cleanProvided = provided.trim();
+  const cleanExpected = expected.trim();
+  if (!cleanProvided || !cleanExpected) {
     return false;
   }
-  const a = Buffer.from(provided, 'utf8');
-  const b = Buffer.from(expected, 'utf8');
+  const a = Buffer.from(cleanProvided, 'utf8');
+  const b = Buffer.from(cleanExpected, 'utf8');
   if (a.length !== b.length) {
     return false;
   }

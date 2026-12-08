@@ -44,8 +44,10 @@ function createMockRes() {
 
 test('verifySecret and escapeHtml protect comparisons and markup', () => {
   assert.equal(verifySecret('abc123', 'abc123'), true);
+  assert.equal(verifySecret(' abc123 \r\n', 'abc123 '), true);
   assert.equal(verifySecret('abc123', 'abc124'), false);
   assert.equal(verifySecret('abc', 'abcd'), false);
+  assert.equal(verifySecret('   ', '   '), false);
   assert.equal(verifySecret('', ''), false);
   assert.equal(verifySecret(undefined, 'abc'), false);
 
