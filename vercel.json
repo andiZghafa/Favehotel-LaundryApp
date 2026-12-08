@@ -2,9 +2,24 @@
   "buildCommand": "bash build.sh",
   "outputDirectory": "build/web",
   "cleanUrls": true,
+  "functions": {
+    "api/*.js": {
+      "includeFiles": "assets/new_IKON.png"
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/weekly-report",
+      "schedule": "0 14 * * 0"
+    }
+  ],
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/api/(.*)",
+      "destination": "/api/$1"
+    },
+    {
+      "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
   ]

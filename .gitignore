@@ -49,3 +49,8 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Node / Vercel serverless functions
+node_modules/
+.env
+.env.*
